@@ -4,12 +4,4 @@ Tab Relocator uses the `browser.menus.onShown` event to update the right-click m
 
 Pinned and unpinned tabs are moved into their corresponding sections in the destination window, preserving Firefox's pinned-tab ordering rules.
 
-### Running the tests
-
-With Node.js installed, run:
-
-```sh
-node --test tests/move-selected-tabs.test.js
-```
-
 [Firefox Browser Add-Ons Page](https://addons.mozilla.org/en-US/firefox/addon/tab-relocation/)
