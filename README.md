@@ -1,5 +1,7 @@
-Tab Relocator adds a menu option to move the active tab to any of your other open Firefox windows with a single click. It eliminates the need for manual dragging, making it easier to manage and organize your open browser windows.
+Tab Relocator adds a context-menu option to move the active tab, or all highlighted tabs when the right-clicked tab is part of the selection, to any of your other open Firefox windows. It eliminates the need for manual dragging and makes it easier to organise tabs across windows.
 
-Tab Relocator uses the browser.menus.onShown event to update the right-click menu every time you open it, ensuring the list of windows is always current. By requesting browser window data when the menu is triggered, the extension captures the active tab title for each window to create clear, descriptive labels. When you select a destination, the extension uses the stored window ID to move the tab and bring that window to the front, providing a seamless way to relocate tabs without needing to drag them.
+Tab Relocator uses the `browser.menus.onShown` event to update the right-click menu every time it is opened, ensuring the list of destination windows is current. When a relocation action is selected, the extension checks the highlighted tabs in the source window. If the right-clicked tab is included in that selection, all highlighted tabs are moved together in their original order. The right-clicked tab becomes active and the moved tabs remain selected in the destination window. If the clicked tab is not highlighted (for example, Firefox has cleared the selection after right-clicking an unselected tab), only that tab is moved.
+
+Pinned and unpinned tabs are moved into their corresponding sections in the destination window, preserving Firefox's pinned-tab ordering rules.
 
 [Firefox Browser Add-Ons Page](https://addons.mozilla.org/en-US/firefox/addon/tab-relocation/)

@@ -3,11 +3,69 @@ function truncate(str, maxLen = 50) {
   return str.length > maxLen ? str.slice(0, maxLen - 1) + "\u2026" : str;
 }
 
-// Move a tab to a target window and focus it
+// Move the selected tabs (or just the clicked tab) to a target window.
 async function moveTabToWindow(tab, targetWindowId) {
-  await browser.tabs.move(tab.id, { windowId: targetWindowId, index: -1 });
+  const highlightedTabs = await browser.tabs.query({
+    highlighted: true,
+    windowId: tab.windowId
+  });
+
+  // Firefox may clear a selection when the user right-clicks an unselected
+  // tab. In that case, preserve the normal single-tab relocation behaviour.
+  const selectedTabs = highlightedTabs.some(selectedTab => selectedTab.id === tab.id)
+    ? highlightedTabs
+    : [tab];
+
+  // Preserve the source window's tab order. Pinned tabs must remain in the
+  // pinned section of the destination, so move the two groups separately.
+  selectedTabs.sort((a, b) => a.index - b.index);
+  const pinnedTabs = selectedTabs.filter(selectedTab => selectedTab.pinned);
+  const unpinnedTabs = selectedTabs.filter(selectedTab => !selectedTab.pinned);
+
+  const destinationTabs = await browser.tabs.query({ windowId: targetWindowId });
+  const destinationPinnedCount = destinationTabs.filter(destinationTab => destinationTab.pinned).length;
+
+  if (pinnedTabs.length > 0) {
+    await browser.tabs.move(
+      pinnedTabs.map(selectedTab => selectedTab.id),
+      { windowId: targetWindowId, index: destinationPinnedCount }
+    );
+  }
+
+  if (unpinnedTabs.length > 0) {
+    await browser.tabs.move(
+      unpinnedTabs.map(selectedTab => selectedTab.id),
+      { windowId: targetWindowId, index: -1 }
+    );
+  }
+
+  // Re-query to get the tabs' destination indices, then restore the selection.
+  const tabsInDestination = await browser.tabs.query({ windowId: targetWindowId });
+  const movedTabIds = new Set(selectedTabs.map(selectedTab => selectedTab.id));
+  const movedTabs = tabsInDestination
+    .filter(destinationTab => movedTabIds.has(destinationTab.id))
+    .sort((a, b) => a.index - b.index);
+
+  if (movedTabs.length > 1) {
+    const clickedTab = movedTabs.find(movedTab => movedTab.id === tab.id);
+
+    if (clickedTab) {
+      await browser.tabs.highlight({
+        windowId: targetWindowId,
+        // The first index becomes active; the remaining indices stay selected.
+        tabs: [
+          clickedTab.index,
+          ...movedTabs
+            .filter(movedTab => movedTab.id !== tab.id)
+            .map(movedTab => movedTab.index)
+        ]
+      });
+    }
+  } else if (movedTabs.length === 1) {
+    await browser.tabs.update(tab.id, { active: true });
+  }
+
   await browser.windows.update(targetWindowId, { focused: true });
-  await browser.tabs.update(tab.id, { active: true });
 }
 
 // Dynamically rebuild the context menu just before it is shown on a tab
